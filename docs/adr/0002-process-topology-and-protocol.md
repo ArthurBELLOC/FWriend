@@ -10,7 +10,7 @@ The agent must run the same way whether the CLI, the evals or the desktop app dr
 ## Options
 
 1. **The agent runs inside the Electron main process.** One process, no protocol. The CLI and the evals then need Electron running, and a renderer bug can reach the agent's state.
-2. **A headless `agentd` daemon, with clients over WebSocket on `127.0.0.1`.** Every client uses the same API. Any web page in Arthur's browser can open `ws://127.0.0.1:<port>`. A localhost port therefore needs Origin checks and a token on every connection.
+2. **A headless `agentd` daemon, with clients over WebSocket on `127.0.0.1`.** Every client uses the same API. Any web page in the user's browser can open `ws://127.0.0.1:<port>`. A localhost port therefore needs Origin checks and a token on every connection.
 3. **A headless `agentd` daemon, with clients over WebSocket on a Unix domain socket.** The socket lives at `$XDG_RUNTIME_DIR/fwriend/agentd.sock` with mode `0600`. Browsers cannot open Unix sockets, and other users cannot connect.
 
 ## Decision

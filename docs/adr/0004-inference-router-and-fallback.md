@@ -5,7 +5,7 @@
 
 ## Context
 
-Inference runs on Arthur's desktop PC (RX 7900 GRE, 16 GB VRAM, 32 GB RAM). Arthur works on the laptop at home and elsewhere. The laptop runs `nouveau` and `nproc` reports 2 threads, so local inference there is not viable for V1. The product uses free models only. Private file content must never reach a free API tier (ADR 0003).
+Inference runs on a desktop PC (RX 7900 GRE, 16 GB VRAM, 32 GB RAM). The laptop client is used both on the home LAN and away from it. The laptop runs `nouveau` and `nproc` reports 2 threads, so local inference there is not viable for V1. The product uses free models only. Private file content must never reach a free API tier (ADR 0003).
 
 ## Options
 

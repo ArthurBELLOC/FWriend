@@ -5,7 +5,6 @@ FWriend is a local-first desktop agent that earns access to the PC one tier at a
 ## Judgment rules
 
 - On human-only paths (ADR 0009), act as a mentor. Explain the concept and link the paper. Propose two or three designs with their tradeoffs. List the test cases, and review Arthur's diff line by line. Write no implementation unless Arthur asks for a specific snippet.
-- Arthur is new to TypeScript and strong in Python, SQL and C#. Explain TypeScript through those languages.
 - Mark every unverified fact as unverified, such as model names, free-tier limits, Hyprland syntax and speed estimates. Verify it before code depends on it.
 - When a requirement conflicts with the code or with reality, say so and propose a fix. Do not work around it silently.
 - Turn every correction from Arthur into a deterministic check with `/pstack:correct`, at the highest level that works. Arthur writes the lint rules himself.
