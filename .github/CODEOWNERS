@@ -1,0 +1,12 @@
+/apps/agentd/src/loop/ @ArthurBELLOC
+/apps/agentd/src/router/ @ArthurBELLOC
+/packages/core/permissions/ @ArthurBELLOC
+/packages/core/permissions/**/*.model.test.ts
+/tools/lint-rules/ @ArthurBELLOC
+/tools/gate-fixtures/ @ArthurBELLOC
+/specs/ @ArthurBELLOC
+/.github/ @ArthurBELLOC
+eslint.config.* @ArthurBELLOC
+.dependency-cruiser.* @ArthurBELLOC
+commitlint.config.* @ArthurBELLOC
+/lefthook.yml @ArthurBELLOC
