@@ -18,7 +18,7 @@ gh api -X PUT "repos/ArthurBELLOC/FWriend/rulesets/$id" --input .github/rulesets
 After each change, check that the ruleset still holds:
 
 - `git push origin HEAD:main` with a local commit is rejected.
-- A pull request you open yourself can be squash-merged without an approval.
+- A pull request you open yourself can be squash-merged without an approval, with `gh pr merge <n> --squash --admin` or the bypass checkbox in the web UI.
 - The merge button offers only squash.
 
 ## 2. Create the GitHub App
