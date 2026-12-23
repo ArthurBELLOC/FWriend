@@ -35,21 +35,26 @@ Install the app on `FWriend` only. Note the App ID and the installation ID from 
 
 ## 3. Store the private key
 
-Generate a private key on the app page, store it in the keychain, then delete the file:
+`secret-tool` needs a Secret Service provider. On Hyprland, install `gnome-keyring`. D-Bus starts it on first use, and the first store asks for a password for the new keyring.
+
+Generate a private key on the app page, store it in the keychain, then delete the file. GitHub names the file `fwriend-bot.<date>.private-key.pem`:
 
 ```sh
-secret-tool store --label='fwriend-bot private key' service fwriend-bot key private-key < fwriend-bot.private-key.pem
-shred -u fwriend-bot.private-key.pem
+secret-tool store --label='fwriend-bot private key' service fwriend-bot key private-key < ~/Downloads/fwriend-bot.<date>.private-key.pem
+secret-tool search --all service fwriend-bot | grep '^label'
+shred -u ~/Downloads/fwriend-bot.<date>.private-key.pem
 ```
 
 ## 4. Mint tokens
 
-Pending. A script in `tools/` reads the key from the keychain, signs a JWT and prints a one-hour installation token for `GH_TOKEN`.
+`tools/fwriend-bot-token` reads the key from the keychain, signs a JWT and prints a one-hour installation token. Pass it to `gh` without printing it:
+
+```sh
+GH_TOKEN=$(tools/fwriend-bot-token) gh api /installation/repositories --jq '.repositories[].full_name'
+```
+
+This prints `ArthurBELLOC/FWriend` and nothing else.
 
 ## 5. Set the commit identity
 
-```sh
-gh api '/users/fwriend-bot[bot]' --jq .id
-```
-
-Agents commit as `fwriend-bot[bot]` with the email `<id>+fwriend-bot[bot]@users.noreply.github.com`.
+Agents commit as `fwriend-bot[bot]` with the email `372840431+fwriend-bot[bot]@users.noreply.github.com`. The id comes from `gh api '/users/fwriend-bot[bot]' --jq .id`.
