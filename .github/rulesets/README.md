@@ -15,13 +15,11 @@ id=$(gh api repos/ArthurBELLOC/FWriend/rulesets --jq '.[] | select(.name == "mai
 gh api -X PUT "repos/ArthurBELLOC/FWriend/rulesets/$id" --input .github/rulesets/main.json
 ```
 
-Two behaviors are unverified until this check passes: that merging a pull request counts as an update to `main`, and that the admin's pull-request bypass lets that merge through the `update` rule.
+After each change, check that the ruleset still holds:
 
 - `git push origin HEAD:main` with a local commit is rejected.
-- A pull request you open yourself can be squash-merged without an approval.
+- A pull request you open yourself can be squash-merged without an approval, with `gh pr merge <n> --squash --admin` or the bypass checkbox in the web UI.
 - The merge button offers only squash.
-
-If the squash merge is refused, remove `{ "type": "update" }` from `main.json` and run the `PUT` again. Agents can then merge an approved pull request, so update the first row of the `AGENTS.md` table.
 
 ## 2. Create the GitHub App
 
