@@ -1,0 +1,5 @@
+apps/agentd/src/loop/**
+apps/agentd/src/router/**
+packages/core/permissions/**
+!packages/core/permissions/**/*.model.test.ts
+tools/lint-rules/**
