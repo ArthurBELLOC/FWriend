@@ -19,7 +19,8 @@ When a check starts enforcing a rule, update its row. When a rule's mistake can 
 
 | Rule | Enforced by |
 |---|---|
-| Agents never push to `main` and never merge | ruleset on `main` (pending, ADR 0009) |
+| Agents never push to `main` | ruleset on `main` |
+| Agents never merge | ruleset on `main`, once agents push as `fwriend-bot` (pending, ADR 0009) |
 | Agents never edit human-only paths | `human-only-guard` CI job (pending, ADR 0009) |
 | No `Co-Authored-By` trailer | commitlint (pending) |
 | PR title is `type(scope): subject` | commitlint (pending) |
