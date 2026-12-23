@@ -1,0 +1,31 @@
+name: human-only-guard
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  human-only-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the pull request head as data
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git fetch --no-tags origin "$HEAD_SHA"
+      - name: CODEOWNERS covers every human-only path
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .github/scripts/human-only-guard.sh codeowners "$HEAD_SHA"
+      - name: fwriend-bot leaves human-only paths alone
+        if: github.event.pull_request.user.login == 'fwriend-bot[bot]'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .github/scripts/human-only-guard.sh paths "$BASE_SHA" "$HEAD_SHA"
