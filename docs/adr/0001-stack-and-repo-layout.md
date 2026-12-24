@@ -1,6 +1,6 @@
 # 0001. TypeScript everywhere, with a Python sidecar for voice only
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context

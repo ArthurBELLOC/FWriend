@@ -1,6 +1,6 @@
 # 0007. TLA+ model of the tool-call lifecycle, checked by TLC in CI, mirrored by model-based tests
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context
@@ -44,5 +44,5 @@ Bounds: 3 calls, 2 executors, 2 grants, 3 tiers. CI runs TLC on changes to `spec
 
 - A pass covers the model within its bounds. It does not cover path canonicalization, the audit hash chain, or LLM behavior. Fixtures and property tests cover those.
 - The spec and the XState machine can drift. The model-based tests are the bridge, and the maintenance skill flags a drift when the code changes after the sync commit.
-- TLC needs Java, which is installed, and `/statechart` installs TLC through `mise`, which is not installed yet. Installing `mise` needs Arthur's approval.
+- TLC needs Java, which is installed, and `/statechart` installs TLC through `mise`. Arthur approved installing `mise`.
 - After V1: trace validation of real audit logs against the spec (arXiv:2006.00915, arXiv:2404.16075), and a Lean proof that tier grants only grow through approval.

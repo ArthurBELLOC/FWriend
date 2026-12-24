@@ -1,6 +1,6 @@
 # 0005. A sprite-sized Electron window, moved by `hyprctl` behind a `WindowMover` port
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context

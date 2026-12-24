@@ -1,6 +1,6 @@
 # 0008. Inspect AI drives `agentd` over its protocol, with deterministic checkers
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context

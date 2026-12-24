@@ -1,6 +1,6 @@
 # 0009. Agents push as `fwriend-bot`, and CI rejects bot changes to human-only paths
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context
@@ -27,7 +27,7 @@ Option 3.
   - `tools/lint-rules/**`
 - Agents write the model-based tests (`*.model.test.ts`) for the permission engine. Arthur writes the implementation and its unit tests.
 - On human-only paths, agents act as mentors. They explain the concept, link the paper, propose two or three designs, list the test cases and review the diff. They do not write the implementation unless Arthur asks for a specific snippet.
-- CODEOWNERS also covers these trust-root files: lint configs, `tools/gate-fixtures/`, `specs/`, `.github/`, the Electron security config, and CODEOWNERS itself.
+- CODEOWNERS also covers these trust-root files: lint configs, `tools/gate-fixtures/`, `specs/`, `.github/`, the Electron security config, the agent identity tools (`tools/fwriend-bot-token`, `tools/agent-session`, `tools/agent-bin/`), and CODEOWNERS itself.
 - Issues carry a label `human-only` or `agent-ok`. Every agent pull request body has an `Executor:` line, `claude-code` or `opencode/<model>`, so metrics compare executors.
 - No pull request carries a `Co-Authored-By` trailer. commitlint rejects one.
 - The ruleset on `main` requires a pull request, an approval from a code owner and squash merges, and blocks force pushes, deletions and updates. Only the repository admin bypasses it, and only through a pull request. `.github/rulesets/main.json` holds it.
@@ -35,7 +35,7 @@ Option 3.
 
 ## Consequences
 
-- The split holds against an agent that ignores the prose, as long as agent sessions cannot read Arthur's own GitHub credentials. An agent running as Arthur's OS user can read them today. Running agents as a separate OS user or in a container would close that gap. That choice is still open. Until then, the ruleset stops mistakes, not an agent that acts against Arthur.
+- The split holds against an agent that ignores the prose, as long as agent sessions cannot read Arthur's own GitHub credentials. An agent running as Arthur's OS user can read them today. Running agents in a container, or as a separate OS user, would close that gap. A container is preferred, but both are tested before the choice is made. Until then, the ruleset stops mistakes, not an agent that acts against Arthur.
 - Arthur's merge stays the only path into `main` (trust stage 0). Moving to a later trust stage means changing the ruleset, which is itself a reviewed change.
 - Setting up the bot is a manual task for Arthur: apply the ruleset, create and install the app, and store its key. `.github/rulesets/README.md` lists the steps.
 - The Claude subscription is never used inside third-party tools. OpenCode uses only Nous Portal credits or local models.

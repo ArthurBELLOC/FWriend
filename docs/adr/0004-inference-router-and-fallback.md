@@ -1,6 +1,6 @@
 # 0004. A TypeScript router over OpenAI-compatible endpoints: desktop PC first, then free tiers for public contexts only
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context

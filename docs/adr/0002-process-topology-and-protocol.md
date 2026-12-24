@@ -1,6 +1,6 @@
 # 0002. A headless daemon and clients over one versioned WebSocket protocol on a Unix socket
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context
