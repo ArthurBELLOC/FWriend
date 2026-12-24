@@ -1,6 +1,6 @@
 # 0003. Capability grants checked at execution time, grouped into tiers L0 to L6
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context

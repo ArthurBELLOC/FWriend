@@ -1,6 +1,6 @@
 # 0006. Package boundaries by pnpm, folder boundaries by eslint-plugin-boundaries, every gate proven on a seeded violation
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context

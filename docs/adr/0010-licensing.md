@@ -1,6 +1,6 @@
 # 0010. Apache-2.0 for code, CC BY-NC-SA 4.0 for Arthur's mascot art, checked by REUSE and a license allowlist
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context
