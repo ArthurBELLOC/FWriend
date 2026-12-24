@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+bin_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "$bin_dir/../.." && pwd)
+
+if [[ -z ${XDG_RUNTIME_DIR:-} ]]; then
+  echo "XDG_RUNTIME_DIR is unset, so the fwriend-bot token has no private cache directory. Start the agent from a desktop login session." >&2
+  exit 1
+fi
+cache_dir=$XDG_RUNTIME_DIR/fwriend
+cache=$cache_dir/bot-token
+
+real_gh=
+IFS=: read -ra path_dirs <<<"$PATH"
+for dir in "${path_dirs[@]}"; do
+  if [[ $dir != "$bin_dir" && -x $dir/gh ]]; then
+    real_gh=$dir/gh
+    break
+  fi
+done
+if [[ -z $real_gh ]]; then
+  echo "No gh found on PATH besides this wrapper. Install github-cli, then retry." >&2
+  exit 1
+fi
+
+if [[ ! -s $cache || -n $(find "$cache" -mmin +50) ]]; then
+  mkdir -p -m 700 "$cache_dir"
+  token=$("$repo_root/tools/fwriend-bot-token")
+  tmp=$(mktemp "$cache_dir/bot-token.XXXXXX")
+  printf '%s\n' "$token" >"$tmp"
+  mv "$tmp" "$cache"
+fi
+
+GH_TOKEN=$(<"$cache") exec "$real_gh" "$@"
