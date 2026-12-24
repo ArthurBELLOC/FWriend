@@ -24,3 +24,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r typecheck
       - run: pnpm -r test
+      - run: pnpm run lint
+      - run: pnpm run cycles
+      - run: pnpm run knip
+      - run: pnpm run gates:prove
