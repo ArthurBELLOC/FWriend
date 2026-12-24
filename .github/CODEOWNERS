@@ -4,6 +4,9 @@
 /packages/core/permissions/**/*.model.test.ts
 /tools/lint-rules/ @ArthurBELLOC
 /tools/gate-fixtures/ @ArthurBELLOC
+/tools/fwriend-bot-token @ArthurBELLOC
+/tools/agent-session @ArthurBELLOC
+/tools/agent-bin/ @ArthurBELLOC
 /specs/ @ArthurBELLOC
 /.github/ @ArthurBELLOC
 eslint.config.* @ArthurBELLOC
