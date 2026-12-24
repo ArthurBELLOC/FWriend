@@ -11,5 +11,6 @@
 /.github/ @ArthurBELLOC
 eslint.config.* @ArthurBELLOC
 .dependency-cruiser.* @ArthurBELLOC
+knip.json @ArthurBELLOC
 commitlint.config.* @ArthurBELLOC
 /lefthook.yml @ArthurBELLOC
