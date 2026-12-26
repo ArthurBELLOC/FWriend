@@ -21,11 +21,12 @@ Option 3. The highest level that works enforces each rule:
 - **Feature folders.** Each folder in `apps/agentd/src/` is one feature. A feature imports `packages/core`, `packages/protocol` and its own files, and nothing from a sibling feature.
 - **API bans** through `no-restricted-imports` and `no-restricted-syntax`, each with an error that names the allowed place:
   - `child_process` outside the sandbox feature;
-  - `fs` outside the fs tools;
+  - `fs` outside the fs tools and the audit log;
   - `fetch` outside the router;
   - `ipcRenderer` outside the preload;
   - `any` and unchecked casts;
   - `throw` in `packages/core`, which uses neverthrow `Result` instead.
+  - IO modules (`fs`, `child_process`, `net`, `http`, `https`, `http2`, `dgram`, `tls`) and `fetch` in `packages/core` and `packages/protocol`, which hold no IO (ADR 0001).
 - **Compiler.** `tsc --strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, and typescript-eslint `strictTypeChecked`.
 - **No comments.** `linterOptions.noInlineConfig` blocks `eslint-disable` comments. The no-comments rule is Arthur's first custom rule in `tools/lint-rules/`. It allows license headers, docs on exported APIs, and links to external issues. Until that rule lands, `/pstack:no-comments` runs on every agent PR.
 - **Other checks.** knip for dead code. Vitest and fast-check for tests.

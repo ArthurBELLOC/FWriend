@@ -177,6 +177,31 @@ export default tseslint.config(
     },
   },
   {
+    files: ["packages/core/**/*.ts", "packages/protocol/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(node:)?(fs|child_process|net|http|https|http2|dgram|tls)(/.*)?$",
+              message:
+                "packages/core and packages/protocol are pure code with no IO (ADR 0001). Do the IO in an apps/agentd feature and pass the result in.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "fetch",
+          message:
+            "packages/core and packages/protocol are pure code with no IO (ADR 0001). Call out to a provider through apps/agentd/src/router/** instead.",
+        },
+      ],
+    },
+  },
+  {
     files: ["packages/core/**/*.ts"],
     rules: {
       "no-restricted-syntax": [
