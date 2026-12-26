@@ -8,3 +8,6 @@ catalog:
 
 minimumReleaseAgeExclude:
   - knip@6.58.0
+
+allowBuilds:
+  lefthook: true

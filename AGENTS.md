@@ -22,8 +22,8 @@ When a check starts enforcing a rule, update its row. When a rule's mistake can 
 | Agents never push to `main` | ruleset on `main` |
 | Agents never merge | `update` rule of the ruleset on `main`, for sessions started with `tools/agent-session` |
 | Agents never edit human-only paths | `human-only-guard` CI job (pending, ADR 0009) |
-| No `Co-Authored-By` trailer | commitlint (pending) |
-| PR title is `type(scope): subject` | commitlint (pending) |
+| No `Co-Authored-By` trailer | commitlint's `trailer-exists` rule, normalized to catch every casing with a `GIT_CONFIG` trailer alias, in the `commit-msg` lefthook hook and the `commitlint` CI job, proven on a seeded violation in `tools/gate-fixtures/` by `pnpm gates:prove` |
+| PR title is `type(scope): subject` | commitlint's `scope-empty` rule and `@commitlint/config-conventional`'s header format, in the `commit-msg` lefthook hook and the `commitlint` CI job (PR title and every commit), proven on a seeded violation in `tools/gate-fixtures/` by `pnpm gates:prove` |
 | PR body is 40 lines or fewer, with Why, What changed, Scope, Tradeoffs, Blast Radius, Verification and Executor | judgment |
 | No comments in code | Arthur's no-comments lint rule (pending), `/pstack:no-comments` until then |
 | Import and API bans | `eslint-plugin-boundaries`, `no-restricted-imports`, `no-restricted-syntax`, `no-restricted-globals` and typescript-eslint in `eslint.config.js`, `no-circular` in `.dependency-cruiser.cjs`, each proven on a seeded violation in `tools/gate-fixtures/` by `pnpm gates:prove` |
@@ -32,4 +32,4 @@ When a check starts enforcing a rule, update its row. When a rule's mistake can 
 | No server binds `0.0.0.0` | judgment |
 | Secrets live only in the OS keychain | judgment |
 | Never weaken a check to make it pass | CODEOWNERS on trust-root files (pending, ADR 0009) |
-| Never skip hooks with `--no-verify` | CI runs the same commands as lefthook (pending) |
+| Never skip hooks with `--no-verify` | CI runs the same commands as lefthook |

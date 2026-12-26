@@ -8,6 +8,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
 const fixturesDir = join(here, "fixtures");
 
+const ZIZMOR_VERSION = "1.33.1";
+const COAUTHOR_TRAILER_GIT_CONFIG = {
+  GIT_CONFIG_COUNT: "1",
+  GIT_CONFIG_KEY_0: "trailer.coauthoredby.key",
+  GIT_CONFIG_VALUE_0: "Co-authored-by:",
+};
+
 const fixtures = [
   {
     id: "boundaries-sibling-feature",
@@ -182,6 +189,43 @@ const fixtures = [
     },
     expect: { kind: "knip", issueType: "exports", match: "helperUnused" },
   },
+  {
+    id: "commitlint-missing-scope",
+    label: "commitlint scope-empty: a commit title without a scope",
+    gate: "commitlint",
+    message: "feat: add thing without scope\n",
+    expect: { kind: "commitlint", ruleId: "scope-empty" },
+  },
+  {
+    id: "commitlint-coauthor-title-case",
+    label: "commitlint trailer-exists: a Co-Authored-By trailer",
+    gate: "commitlint",
+    message: "feat(x): add thing\n\nBody text.\n\nCo-Authored-By: Jane Doe <jane@example.com>\n",
+    expect: { kind: "commitlint", ruleId: "trailer-exists" },
+  },
+  {
+    id: "commitlint-coauthor-lower-case",
+    label: "commitlint trailer-exists: a Co-authored-by trailer",
+    gate: "commitlint",
+    message: "feat(x): add thing\n\nBody text.\n\nCo-authored-by: Jane Doe <jane@example.com>\n",
+    expect: { kind: "commitlint", ruleId: "trailer-exists" },
+  },
+  {
+    id: "actionlint-missing-job",
+    label: "actionlint job-needs: a job needs a job that does not exist",
+    gate: "actionlint",
+    add: [{ from: "actionlint-missing-job/workflow.yml", to: ".github/workflows/gate-actionlint.yml" }],
+    lintTarget: ".github/workflows/gate-actionlint.yml",
+    expect: { kind: "actionlint", ruleId: "job-needs" },
+  },
+  {
+    id: "zizmor-unpinned-uses",
+    label: "zizmor unpinned-uses: a uses: reference pinned to a tag instead of a hash",
+    gate: "zizmor",
+    add: [{ from: "zizmor-unpinned-uses/workflow.yml", to: ".github/workflows/gate-zizmor.yml" }],
+    lintTarget: ".github/workflows/gate-zizmor.yml",
+    expect: { kind: "zizmor", ident: "unpinned-uses" },
+  },
 ];
 
 const seenIds = new Set();
@@ -217,7 +261,7 @@ const applyFixture = (tmpDir, fixture) => {
     parsed.include = [...include];
     writeFileSync(path, `${JSON.stringify(parsed, null, 2)}\n`);
   }
-  for (const entry of fixture.add) {
+  for (const entry of fixture.add ?? []) {
     const source = readFileSync(join(fixturesDir, entry.from), "utf8");
     const dest = join(tmpDir, entry.to);
     mkdirSync(dirname(dest), { recursive: true });
@@ -225,6 +269,10 @@ const applyFixture = (tmpDir, fixture) => {
   }
   if (fixture.textAppend) {
     appendFileSync(join(tmpDir, fixture.textAppend.file), fixture.textAppend.content);
+  }
+  if (fixture.gate === "commitlint") {
+    spawnSync("git", ["init", "-q"], { cwd: tmpDir });
+    writeFileSync(join(tmpDir, "gate-commit-message.txt"), fixture.message);
   }
 };
 
@@ -254,6 +302,32 @@ const runGate = (tmpDir, fixture) => {
   }
   if (fixture.gate === "knip") {
     return spawnSync(bin(tmpDir, "knip"), ["--reporter", "json", "--no-exit-code"], {
+      cwd: tmpDir,
+      encoding: "utf8",
+      maxBuffer: 1024 * 1024 * 20,
+    });
+  }
+  if (fixture.gate === "commitlint") {
+    return spawnSync(bin(tmpDir, "commitlint"), ["--edit", "gate-commit-message.txt", "--no-color"], {
+      cwd: tmpDir,
+      encoding: "utf8",
+      maxBuffer: 1024 * 1024 * 20,
+      env: { ...process.env, ...COAUTHOR_TRAILER_GIT_CONFIG },
+    });
+  }
+  if (fixture.gate === "actionlint") {
+    const result = spawnSync("actionlint", ["-format", "{{json .}}", fixture.lintTarget], {
+      cwd: tmpDir,
+      encoding: "utf8",
+      maxBuffer: 1024 * 1024 * 20,
+    });
+    if (result.error && result.error.code === "ENOENT") {
+      return { ...result, missingTool: "actionlint" };
+    }
+    return result;
+  }
+  if (fixture.gate === "zizmor") {
+    return spawnSync("uvx", [`zizmor==${ZIZMOR_VERSION}`, "--offline", "--format", "json", fixture.lintTarget], {
       cwd: tmpDir,
       encoding: "utf8",
       maxBuffer: 1024 * 1024 * 20,
@@ -327,6 +401,51 @@ const evaluate = (fixture, result) => {
     return {
       proved: false,
       reason: `expected ${fixture.expect.issueType} "${fixture.expect.match}", got:\n${JSON.stringify(issues)}`,
+    };
+  }
+  if (fixture.expect.kind === "commitlint") {
+    if (output.includes(`[${fixture.expect.ruleId}]`)) {
+      return { proved: true, reason: `reported ${fixture.expect.ruleId}` };
+    }
+    return { proved: false, reason: `expected rule "${fixture.expect.ruleId}", got:\n${output.trim()}` };
+  }
+  if (fixture.expect.kind === "actionlint") {
+    if (result.missingTool) {
+      return {
+        proved: false,
+        reason:
+          "actionlint not found: install it with `sudo pacman -S actionlint` (or see https://github.com/rhysd/actionlint for other platforms), then rerun `pnpm gates:prove`.",
+      };
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(result.stdout);
+    } catch {
+      return { proved: false, reason: `actionlint did not produce JSON output: ${output.slice(0, 500)}` };
+    }
+    const kinds = parsed.map((entry) => entry.kind);
+    if (kinds.includes(fixture.expect.ruleId)) {
+      return { proved: true, reason: `reported ${fixture.expect.ruleId}` };
+    }
+    return {
+      proved: false,
+      reason: `expected kind "${fixture.expect.ruleId}", got [${kinds.join(", ")}]`,
+    };
+  }
+  if (fixture.expect.kind === "zizmor") {
+    let parsed;
+    try {
+      parsed = JSON.parse(result.stdout);
+    } catch {
+      return { proved: false, reason: `zizmor did not produce JSON output: ${output.slice(0, 500)}` };
+    }
+    const idents = parsed.map((finding) => finding.ident);
+    if (idents.includes(fixture.expect.ident)) {
+      return { proved: true, reason: `reported ${fixture.expect.ident}` };
+    }
+    return {
+      proved: false,
+      reason: `expected ident "${fixture.expect.ident}", got [${idents.join(", ")}]`,
     };
   }
   throw new Error(`Unknown expectation kind for fixture "${fixture.id}".`);
