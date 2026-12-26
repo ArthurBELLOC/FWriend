@@ -1,0 +1,54 @@
+name: commitlint
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  commitlint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the pull request head as data
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git fetch --no-tags origin "$HEAD_SHA"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint the pull request title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: trailer.coauthoredby.key
+          GIT_CONFIG_VALUE_0: "Co-authored-by:"
+        run: |
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/pr-title.txt"
+          pnpm exec commitlint --edit "$RUNNER_TEMP/pr-title.txt" --no-color
+      - name: Lint every commit message in the pull request
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: trailer.coauthoredby.key
+          GIT_CONFIG_VALUE_0: "Co-authored-by:"
+        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --no-color
+      - name: Reject a Co-Authored-By trailer in the pull request body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s\n' "$PR_BODY" | grep -iE '^co-authored-by:'; then
+            echo "The pull request body has a Co-Authored-By trailer. fwriend-bot commits carry no co-author (ADR 0009)." >&2
+            exit 1
+          fi
