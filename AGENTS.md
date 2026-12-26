@@ -26,7 +26,7 @@ When a check starts enforcing a rule, update its row. When a rule's mistake can 
 | PR title is `type(scope): subject` | commitlint (pending) |
 | PR body is 40 lines or fewer, with Why, What changed, Scope, Tradeoffs, Blast Radius, Verification and Executor | judgment |
 | No comments in code | Arthur's no-comments lint rule (pending), `/pstack:no-comments` until then |
-| Import and API bans | ESLint and dependency-cruiser (pending, ADR 0006) |
+| Import and API bans | `eslint-plugin-boundaries`, `no-restricted-imports`, `no-restricted-syntax`, `no-restricted-globals` and typescript-eslint in `eslint.config.js`, `no-circular` in `.dependency-cruiser.cjs`, each proven on a seeded violation in `tools/gate-fixtures/` by `pnpm gates:prove` |
 | No GPL or AGPL outside `services/voice/` | license allowlist CI job (pending, ADR 0010) |
 | Private content never reaches a free API tier | router taint check (pending, ADR 0004), judgment until then |
 | No server binds `0.0.0.0` | judgment |
