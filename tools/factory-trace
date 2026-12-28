@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/fwriend/factory
+traces=$state_dir/traces.jsonl
+
+usage() {
+  cat >&2 <<'EOF'
+Usage:
+  tools/factory-trace record <pr-number> [--model <name>] [--tokens <count>]
+  tools/factory-trace report [--json]
+
+record  appends one JSON line per pull request to $XDG_STATE_HOME/fwriend/factory/traces.jsonl,
+        replacing any earlier line for the same pull request.
+report  prints per-executor metrics: merged count, green checks on the first and last head,
+        median lead time, review corrections, tokens and reverts on main.
+EOF
+  exit 2
+}
+
+need() {
+  if ! command -v "$1" >/dev/null; then
+    echo "$1 is not installed. Install it (on Arch: sudo pacman -S $2), then rerun tools/factory-trace." >&2
+    exit 1
+  fi
+}
+
+quiet_gh() {
+  local errors output
+  errors=$(mktemp)
+  if ! output=$(gh "$@" 2>"$errors"); then
+    cat "$errors" >&2
+    rm -f "$errors"
+    echo "gh $1 failed for $repo. Check that gh is logged in and the pull request exists." >&2
+    exit 1
+  fi
+  rm -f "$errors"
+  printf '%s\n' "$output"
+}
+
+checks_of() {
+  quiet_gh api "repos/$repo/commits/$1/check-runs" --jq '[.check_runs[].conclusion]'
+}
+
+record() {
+  local pr=$1 model=null tokens=null
+  shift
+  while (($#)); do
+    case $1 in
+      --model) model=$(jq -Rn --arg v "${2:?--model needs a value}" '$v'); shift 2 ;;
+      --tokens)
+        [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "--tokens needs a whole number, got '${2:-}'." >&2; exit 2; }
+        tokens=$2; shift 2 ;;
+      *) echo "Unknown option '$1'." >&2; usage ;;
+    esac
+  done
+  [[ $pr =~ ^[0-9]+$ ]] || { echo "The pull request number must be a whole number, got '$pr'." >&2; exit 2; }
+
+  local view first last
+  view=$(quiet_gh pr view "$pr" --repo "$repo" --json number,title,url,author,body,state,createdAt,mergedAt,mergeCommit,commits,additions,deletions,changedFiles,reviews,closingIssuesReferences)
+  first=$(jq -r '.commits[0].oid' <<<"$view")
+  last=$(jq -r '.commits[-1].oid' <<<"$view")
+  local review_comments
+  review_comments=$(quiet_gh api "repos/$repo/pulls/$pr/comments" --jq 'length')
+
+  local entry
+  entry=$(jq -c \
+    --argjson model "$model" \
+    --argjson tokens "$tokens" \
+    --argjson first_checks "$(checks_of "$first")" \
+    --argjson last_checks "$(checks_of "$last")" \
+    --argjson review_comments "$review_comments" \
+    --arg recorded_at "$(date -u +%FT%TZ)" '
+    def green: length > 0 and all(. == "success" or . == "skipped" or . == "neutral");
+    {
+      recorded_at: $recorded_at,
+      pr: .number,
+      title: .title,
+      url: .url,
+      author: .author.login,
+      issues: [.closingIssuesReferences[].number],
+      executor: ((.body // "") | [splits("\r?\n") | select(test("^Executor:"))] | first // "Executor: unknown" | sub("^Executor:\\s*"; "")),
+      model: $model,
+      tokens: $tokens,
+      state: .state,
+      created_at: .createdAt,
+      merged_at: .mergedAt,
+      merge_commit: .mergeCommit.oid,
+      lead_time_hours: (if .mergedAt then (((.mergedAt | fromdate) - (.createdAt | fromdate)) / 3600 * 10 | round / 10) else null end),
+      commits: (.commits | length),
+      additions: .additions,
+      deletions: .deletions,
+      changed_files: .changedFiles,
+      first_head_green: ($first_checks | green),
+      last_head_green: ($last_checks | green),
+      changes_requested: ([.reviews[] | select(.state == "CHANGES_REQUESTED")] | length),
+      review_comments: $review_comments
+    }' <<<"$view")
+
+  mkdir -p -m 700 "$state_dir"
+  local tmp
+  tmp=$(mktemp "$state_dir/traces.XXXXXX")
+  if [[ -s $traces ]]; then
+    jq -c --argjson pr "$pr" 'select(.pr != $pr)' "$traces" >"$tmp"
+  fi
+  printf '%s\n' "$entry" >>"$tmp"
+  mv "$tmp" "$traces"
+  jq -r '"recorded #\(.pr) \(.title) [\(.executor)]"' <<<"$entry"
+}
+
+report() {
+  if [[ ! -s $traces ]]; then
+    echo "No traces yet in $traces. Record a merged pull request with: tools/factory-trace record <pr-number>" >&2
+    exit 1
+  fi
+  local reverted
+  reverted=$(git log origin/main --format=%B | { grep -oE 'This reverts commit [0-9a-f]{40}' || true; } | awk '{print $4}' | jq -Rsc 'split("\n") | map(select(length > 0))')
+  local summary
+  summary=$(jq -sc --argjson reverted "$reverted" '
+    def median: sort | if length == 0 then null elif length % 2 == 1 then .[length / 2 | floor] else (.[length / 2 - 1] + .[length / 2]) / 2 end;
+    def pct(f): if length == 0 then null else (map(select(f)) | length) * 100 / length | round end;
+    map(. + {group: (.executor | split(" ")[0]), reverted: (.merge_commit as $m | $reverted | index($m) != null)})
+    | group_by(.group)
+    | map({
+        executor: .[0].group,
+        prs: length,
+        merged: (map(select(.state == "MERGED")) | length),
+        first_head_green_pct: pct(.first_head_green),
+        last_head_green_pct: pct(.last_head_green),
+        median_lead_time_hours: (map(.lead_time_hours | select(. != null)) | median | if . == null then null else . * 10 | round / 10 end),
+        corrections: (map(.changes_requested + .review_comments) | add),
+        tokens: (map(.tokens // 0) | add),
+        reverts: (map(select(.reverted)) | length)
+      })' "$traces")
+  if [[ ${1:-} == --json ]]; then
+    jq . <<<"$summary"
+    return
+  fi
+  jq -r '(["executor","prs","merged","green_first%","green_last%","lead_h","corrections","tokens","reverts"] | @tsv),
+    (.[] | [.executor, .prs, .merged, .first_head_green_pct, .last_head_green_pct, .median_lead_time_hours, .corrections, .tokens, .reverts] | map(. // "-") | @tsv)' <<<"$summary" | column -t -s $'\t'
+}
+
+need jq jq
+need gh github-cli
+(($#)) || usage
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+command=$1
+shift
+case $command in
+  record) (($#)) || usage; record "$@" ;;
+  report) report "$@" ;;
+  *) usage ;;
+esac
