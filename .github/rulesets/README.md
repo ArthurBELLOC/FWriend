@@ -2,23 +2,32 @@
 
 These are Arthur's manual steps from ADR 0009. Run them in order.
 
-## 1. Apply the `main` ruleset
+## 1. Apply the `main` and `main-checks` rulesets
 
 ```sh
 gh api -X POST repos/ArthurBELLOC/FWriend/rulesets --input .github/rulesets/main.json
+gh api -X POST repos/ArthurBELLOC/FWriend/rulesets --input .github/rulesets/main-checks.json
 ```
 
-To change the ruleset, edit `main.json` in a reviewed pull request, then push it to GitHub:
+`main` holds the review rules, and you can bypass it to merge your own pull requests. `main-checks` holds the required status checks and has no bypass actor, so `--admin` cannot merge a red pull request. The checks are pinned to the GitHub Actions app, id 15368, so no other app can report them.
+
+To change a ruleset, edit its file in a reviewed pull request, then push it to GitHub:
 
 ```sh
-id=$(gh api repos/ArthurBELLOC/FWriend/rulesets --jq '.[] | select(.name == "main") | .id')
-gh api -X PUT "repos/ArthurBELLOC/FWriend/rulesets/$id" --input .github/rulesets/main.json
+name=main-checks
+id=$(gh api repos/ArthurBELLOC/FWriend/rulesets --jq ".[] | select(.name == \"$name\") | .id")
+gh api -X PUT "repos/ArthurBELLOC/FWriend/rulesets/$id" --input ".github/rulesets/$name.json"
 ```
 
-After each change, check that the ruleset still holds:
+Add a job to `main-checks` only after the workflow that defines it is on `main`. A required check that never reports blocks every pull request.
+
+If a pull request has to merge while a required check fails, for example a check that cannot pass until the pull request itself lands, set `enforcement` to `disabled` in `main-checks.json`, push the ruleset, merge, then set it back to `active` and push again.
+
+After each change, check that the rulesets still hold:
 
 - `git push origin HEAD:main` with a local commit is rejected.
 - A pull request you open yourself can be squash-merged without an approval, with `gh pr merge <n> --squash --admin` or the bypass checkbox in the web UI.
+- A pull request with a failing required check cannot be merged, even with `gh pr merge <n> --squash --admin`.
 - The merge button offers only squash.
 
 ## 2. Create the GitHub App

@@ -32,4 +32,4 @@ When a check starts enforcing a rule, update its row. When a rule's mistake can 
 | No server binds `0.0.0.0` | judgment |
 | Secrets live only in the OS keychain | judgment |
 | Never weaken a check to make it pass | CODEOWNERS on trust-root files (pending, ADR 0009) |
-| Never skip hooks with `--no-verify` | CI runs the same commands as lefthook |
+| Never skip hooks with `--no-verify` | CI runs the same commands as lefthook, required with no bypass by the `main-checks` ruleset |
